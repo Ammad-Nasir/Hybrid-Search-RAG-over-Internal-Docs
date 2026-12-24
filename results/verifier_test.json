@@ -1,0 +1,44 @@
+{
+ "supported_verbatim": {
+  "n": 55,
+  "accepted": 52,
+  "rate": 0.945,
+  "expected": "accept"
+ },
+ "supported_paraphrase": {
+  "n": 55,
+  "accepted": 40,
+  "rate": 0.727,
+  "expected": "accept"
+ },
+ "number_swap": {
+  "n": 15,
+  "accepted": 0,
+  "rate": 0.0,
+  "expected": "reject"
+ },
+ "negation": {
+  "n": 38,
+  "accepted": 2,
+  "rate": 0.053,
+  "expected": "reject"
+ },
+ "identifier_swap": {
+  "n": 23,
+  "accepted": 0,
+  "rate": 0.0,
+  "expected": "reject"
+ },
+ "wrong_citation": {
+  "n": 55,
+  "accepted": 0,
+  "rate": 0.0,
+  "expected": "reject"
+ },
+ "_summary": {
+  "judge": "lexical",
+  "true_claim_acceptance": 0.945,
+  "paraphrase_acceptance": 0.727,
+  "unsupported_rejection": 0.985
+ }
+}

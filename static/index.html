@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Docs RAG</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1f23; --muted: #6a6f78; --line: #e3e1da;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --ok: #1f7a4d; --ok-soft: #e4f3ea; --warn: #a0560b; --warn-soft: #fbeedd;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15171b; --panel: #1d2026; --ink: #e8e9ec; --muted: #9aa0aa; --line: #2c3038;
+      --accent: #7c9cff; --accent-soft: #232c45; --ok: #5fcf98; --ok-soft: #1c3329; --warn: #f0a85a; --warn-soft: #3a2b1a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg);
+         height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .controls { margin-left: auto; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+  select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  main { flex: 1; overflow-y: auto; padding: 24px 20px 8px; }
+  .thread { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .q { align-self: flex-end; background: var(--accent); color: #fff; padding: 9px 14px; border-radius: 14px 14px 4px 14px; max-width: 75%; }
+  .a { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .a .text { white-space: pre-wrap; }
+  .a.idk .text { color: var(--muted); font-style: italic; }
+  .cite { display: inline-block; min-width: 1.5em; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.6; margin: 0 1px;
+          border-radius: 4px; background: var(--accent-soft); color: var(--accent); cursor: pointer; vertical-align: 1px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); align-items: center; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-weight: 550; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.plain { background: var(--bg); border: 1px solid var(--line); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  .src { border-top: 1px solid var(--line); padding: 8px 2px; font-size: 13px; scroll-margin: 80px; }
+  .src.flash { background: var(--accent-soft); transition: background .2s; }
+  .src .head { display: flex; gap: 8px; align-items: baseline; }
+  .src .n { font-weight: 700; color: var(--accent); font-family: var(--mono); }
+  .src a { color: var(--ink); font-weight: 560; text-decoration: none; }
+  .src a:hover { text-decoration: underline; }
+  .src .h { color: var(--muted); font-size: 12px; }
+  .src .snip { color: var(--muted); margin-top: 3px; }
+  .claims { font-size: 12px; margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+  .claims .no { color: var(--warn); }
+  form { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 20px 16px; }
+  .bar { max-width: 820px; margin: 0 auto; display: flex; gap: 8px; }
+  textarea { flex: 1; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: none; height: 46px; }
+  textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 0 18px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .empty { color: var(--muted); text-align: center; margin-top: 12vh; }
+  .empty .ex { display: inline-block; margin: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--panel); font-size: 13px; color: var(--ink); }
+  .typing { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Kubernetes Docs RAG</h1><div class="sub" id="backend">loading…</div></div>
+  <div class="controls">
+    <label>Retrieval <select id="setup">
+      <option value="hybrid_rerank">Hybrid + rerank</option><option value="hybrid">Hybrid (RRF)</option>
+      <option value="vector">Vector only</option><option value="bm25">BM25 only</option></select></label>
+    <label>Chunking <select id="strategy"><option value="section">Section-aware</option><option value="fixed">Fixed 1,000 chars</option></select></label>
+  </div>
+</header>
+<main><div class="thread" id="thread">
+  <div class="empty" id="empty">
+    <p>Ask about Kubernetes concepts. Every sentence in an answer is checked against the source it cites.</p>
+    <span class="ex">What is the default terminationGracePeriodSeconds?</span>
+    <span class="ex">Which pods get evicted first when a node runs out of memory?</span>
+    <span class="ex">How many endpoints can an EndpointSlice hold?</span>
+    <span class="ex">Who won the 2018 World Cup?</span>
+  </div>
+</div></main>
+<form id="f"><div class="bar">
+  <textarea id="q" placeholder="Ask a question…" autofocus></textarea><button id="go">Ask</button>
+</div></form>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seq = 0;
+
+fetch('/config').then(r => r.json()).then(c => {
+  $('#backend').textContent = `embeddings: ${c.embed} · store: ${c.vector_store} · rerank: ${c.rerank} · llm: ${c.llm}`;
+  $('#strategy').value = c.strategy;
+}).catch(() => $('#backend').textContent = 'API not reachable');
+
+function renderAnswer(r) {
+  const id = ++seq;
+  const idk = r.abstained;
+  // inline citations [n] -> chips that jump to the source
+  const text = esc(r.answer).replace(/\[(\d+)\]/g, (_, n) => `<span class="cite" data-t="s${id}-${n}">${n}</span>`);
+  const v = r.verification || {};
+  const badge = idk ? `<span class="badge warn">I don't know · ${esc(v.reason || '')}</span>`
+    : (v.reason || '').startsWith('all') ? `<span class="badge ok">✓ every claim supported by its citation</span>`
+    : `<span class="badge warn">${esc(v.reason || 'not verified')}</span>`;
+  const claims = (v.claims || []).map(c =>
+    `<li class="${c.supported ? '' : 'no'}">${c.supported ? '✓' : '✗'} ${esc(c.text)} ${c.cites.map(n => '[' + n + ']').join('')} — ${esc(c.reason)}</li>`).join('');
+  const srcs = r.sources.map(s => `<div class="src" id="s${id}-${s.n}"><div class="head"><span class="n">[${s.n}]</span>
+      <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></div>
+      <div class="h">${esc(s.heading)}</div><div class="snip">${esc(s.snippet)}</div></div>`).join('');
+  const t = r.timings_ms;
+  return `<div class="a ${idk ? 'idk' : ''}"><div class="text">${text}</div>
+    <div class="meta">${badge}<span class="badge plain">${esc(r.config.setup)} · ${esc(r.config.strategy)}</span>
+      ${r.cached ? '<span class="badge plain">cached</span>' : `<span>${Math.round(t.retrieve + t.generate + t.verify)} ms</span>`}</div>
+    ${claims ? `<details><summary>Claim checks (${(v.claims || []).length})</summary><ul class="claims">${claims}</ul></details>` : ''}
+    <details ${idk ? '' : 'open'}><summary>Sources (${r.sources.length})</summary>${srcs}</details></div>`;
+}
+
+async function ask(question) {
+  $('#empty')?.remove();
+  const th = $('#thread');
+  th.insertAdjacentHTML('beforeend', `<div class="q">${esc(question)}</div><div class="typing" id="typing">Retrieving and checking sources…</div>`);
+  $('main').scrollTop = 1e9;
+  $('#go').disabled = true;
+  try {
+    const res = await fetch('/ask', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question, setup: $('#setup').value, strategy: $('#strategy').value})});
+    const r = await res.json();
+    $('#typing').outerHTML = res.ok ? renderAnswer(r) : `<div class="a idk"><div class="text">Error: ${esc(r.detail || res.statusText)}</div></div>`;
+  } catch (e) {
+    $('#typing').outerHTML = `<div class="a idk"><div class="text">Network error: ${esc(String(e))}</div></div>`;
+  }
+  $('#go').disabled = false;
+  $('main').scrollTop = 1e9;
+}
+
+$('#f').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); if (q.length > 2) { $('#q').value = ''; ask(q); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#f').requestSubmit(); } });
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('ex')) ask(e.target.textContent);
+  if (e.target.classList.contains('cite')) {
+    const el = document.getElementById(e.target.dataset.t);
+    if (el) { el.closest('details').open = true; el.scrollIntoView({behavior: 'smooth', block: 'center'});
+      el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900); }
+  }
+});
+</script>
+</body>
+</html>
